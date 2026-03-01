@@ -1,0 +1,146 @@
+/* 
+ * KhanTalk-Alpha Custom CSS Theme
+ * A premium, reactive, retro-modern aesthetic for terminal.
+ */
+
+Screen {
+    background: #0f172a; /* Slate 900 */
+    color: #f8fafc;
+}
+
+/* =====================================================================
+ * 1. HEADER (App Name & Users Online)
+ * ===================================================================== */
+#chat-header {
+    dock: top;
+    height: 3;
+    background: #1e293b; /* Slate 800 */
+    color: #38bdf8;
+    padding: 0 2;
+    align: space-between middle;
+    border-bottom: solid #334155; /* Slate 700 */
+}
+
+#app-title {
+    text-style: bold;
+    color: #0ea5e9; /* Light Blue */
+}
+
+#users-online {
+    color: #10b981; /* Emerald Green */
+    text-style: italic;
+}
+
+/* =====================================================================
+ * 2. MAIN CHAT SCROLL 
+ * ===================================================================== */
+#chat-main {
+    height: 1fr;
+    width: 100%;
+    align: center middle;
+    layout: vertical;
+}
+
+#chat-scroll {
+    height: 1fr;
+    width: 100%;
+    padding: 1 2;
+    overflow-y: auto;
+}
+
+#chat-scroll.hidden {
+    display: none;
+}
+
+ChatMessage {
+    width: 70%;
+    margin-bottom: 1;
+    padding: 1 2;
+    border-radius: 1;
+    content-align: left middle;
+}
+
+/* Alternating Color: 'You' */
+.message-you {
+    background: #0284c7; /* Sky 600 */
+    color: #ffffff;
+    content-align: right middle;
+    margin: 0 0 0 20; /* Push text visually to the right */
+    border-left: blank;
+}
+
+/* Alternating Color: 'Stranger' */
+.message-stranger {
+    background: #475569; /* Slate 600 */
+    color: #ffffff;
+    content-align: left middle;
+    margin: 0 20 0 0; /* Push text visually to the left */
+    border-right: blank;
+}
+
+/* System Messages */
+.message-system {
+    background: #1e293b;
+    color: #94a3b8; /* Slate 400 */
+    content-align: center middle;
+    width: 100%;
+    margin: 0 0 1 0;
+    border: none;
+}
+
+/* =====================================================================
+ * 3. LOADING / QUEUE ANIMATION 
+ * ===================================================================== */
+#queue-container {
+    height: 100%;
+    width: 100%;
+    align: center middle;
+    layout: vertical;
+}
+
+#queue-container.hidden {
+    display: none;
+}
+
+#searching-label {
+    text-style: bold;
+    color: #2dd4bf; /* Teal 400 */
+    margin-bottom: 2;
+    content-align: center middle;
+}
+
+#loading-indicator {
+    color: #2dd4bf; 
+}
+
+/* =====================================================================
+ * 4. FOOTER (Input Bar)
+ * ===================================================================== */
+#chat-footer {
+    dock: bottom;
+    height: 3;
+    background: #1e293b;
+    border-top: solid #334155;
+    padding: 0 1;
+    align: left middle;
+}
+
+#message-input {
+    width: 1fr;
+    border: none;
+    background: #0f172a;
+    padding: 0 1;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+#message-input:focus {
+    border: none;
+    background: #0f172f;
+}
+
+#queue-btn {
+    width: 20;
+    margin: 0 0 0 1;
+    height: 1;
+}
