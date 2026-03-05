@@ -3,3 +3,7 @@ uvicorn
 redis
 websockets
 google-genai
+google-cloud-pubsub
+python-dotenv
+itsdangerous
+deep-translator

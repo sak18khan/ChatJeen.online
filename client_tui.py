@@ -127,7 +127,7 @@ class AirTalkClone(App):
             status_bar.styles.color = "white"
 
     async def connect_to_server(self):
-        uri = "ws://localhost:8000/ws"
+        uri = "wss://chatjeen.online/ws"
         try:
             async with websockets.connect(uri) as websocket:
                 self.websocket = websocket

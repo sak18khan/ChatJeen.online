@@ -3,7 +3,7 @@ import websockets
 import json
 
 async def test_chat():
-    uri = "ws://localhost:8000/ws"
+    uri = "wss://chatjeen.online/ws"
     async with websockets.connect(uri) as ws1, websockets.connect(uri) as ws2:
         # Wait for matching
         while True:

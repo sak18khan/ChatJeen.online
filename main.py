@@ -1,9 +1,38 @@
 import asyncio
 import uuid
 from typing import Dict, List, Optional
+import os
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
 app = FastAPI()
+
+# CORS Configuration
+allowed_origins = [
+    "https://chatjeen.online", 
+    "https://www.chatjeen.online"
+]
+env_origins = os.environ.get("ALLOWED_ORIGINS")
+if env_origins:
+    allowed_origins.extend(env_origins.split(","))
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Session Configuration
+production_domain = os.environ.get("PRODUCTION_DOMAIN", "chatjeen.online")
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.environ.get("SESSION_SECRET", "super-secret-default-key-change-me"),
+    domain=production_domain,
+    https_only=True,
+    same_site="lax"
+)
 
 class UserState:
     IDLE = "IDLE"
@@ -147,4 +176,6 @@ async def websocket_chat_endpoint(websocket: WebSocket):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    import os
+    port = int(os.environ.get("PORT", 8080))
+    uvicorn.run(app, host="0.0.0.0", port=port)

@@ -3,6 +3,8 @@ FROM node:20-alpine as frontend-builder
 WORKDIR /app/frontend
 COPY frontend/ ./
 RUN npm install
+ARG VITE_BACKEND_URL=https://chatjeen.online
+ENV VITE_BACKEND_URL=$VITE_BACKEND_URL
 RUN npm run build
 
 # Stage 2: Serve Backend and Frontend

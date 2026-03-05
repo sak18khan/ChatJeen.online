@@ -2,13 +2,48 @@
 <html lang="en">
 
 <head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-Y8LQBLS74W"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-Y8LQBLS74W');
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChatBerry</title>
+  <title>ChatJeen | Random Chat with Strangers Online</title>
+  <meta name="description"
+    content="ChatJeen is a secure, high-fidelity mobile chat app. The safest way for random chat with strangers online. No login required, zero logs, Omegle alternative." />
+  <meta name="keywords"
+    content="random chat with strangers, anonymous chat, Omegle alternative, mobile chat app, talk to strangers online, no login chat" />
+
+  <!-- Open Graph / Facebook / WhatsApp -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://chatjeen.online/" />
+  <meta property="og:title" content="ChatJeen | Random Chat with Strangers Online" />
+  <meta property="og:description"
+    content="Experience premium anonymous chat. Secure random chat with strangers instantly. No accounts, zero logs." />
+  <meta property="og:image" content="https://chatjeen.online/og_image.png" />
+
+  <!-- Twitter / X -->
+  <meta property="twitter:card" content="summary_large_image" />
+  <meta property="twitter:url" content="https://chatjeen.online/" />
+  <meta property="twitter:title" content="ChatJeen | Random Chat with Strangers Online" />
+  <meta property="twitter:description"
+    content="Experience premium anonymous chat. Secure random chat with strangers instantly. No accounts, zero logs." />
+  <meta property="twitter:image" content="https://chatjeen.online/og_image.png" />
+
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/favicon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
 </head>
 
-<body class="bg-[#1e1e24] text-white overflow-hidden">
-  <div id="root" class="h-screen w-screen"></div>
+<body class="bg-[#0a0a0a] text-[#f5f5f5]">
+  <div id="root" class="relative w-full"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

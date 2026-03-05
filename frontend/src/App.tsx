@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, Users, LogOut, Settings, Power } from 'lucide-react';
+import { Send, Users, LogOut, Settings, Power, MessageSquare, FastForward, Sun, Moon } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 type Message = {
@@ -213,7 +213,11 @@ export default function App() {
         if (wsRef.current) return;
 
         // Connect to backend WebSocket with username
-        const ws = new WebSocket(`ws://localhost:8000/ws?username=${encodeURIComponent(username || 'Someone')}`);
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const host = window.location.host;
+        const userLang = navigator.language.split('-')[0] || 'en';
+        const wsUrl = `${protocol}//${host}/ws?username=${encodeURIComponent(username || 'Someone')}&lang=${encodeURIComponent(userLang)}`;
+        const ws = new WebSocket(wsUrl);
 
         ws.onopen = () => {
             setStatus('SEARCHING');
@@ -307,209 +311,60 @@ export default function App() {
 
     if (screen === 'PREFLIGHT') {
         return (
-            <div className="flex flex-col h-screen bg-black text-slate-100 font-sans antialiased selection:bg-vibrantBlue/30 relative overflow-hidden">
+            <div className="relative min-h-[100dvh] w-full overflow-x-hidden bg-white dark:bg-[#0a0a0a] text-slate-900 dark:text-slate-100 font-sans antialiased flex flex-col">
 
-                {/* High-Tech Animated Background */}
-                <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-                    {/* Base Line Art - Tinted Vibrant Blue via CSS Mask */}
-                    <div
-                        className="absolute inset-0 bg-vibrantBlue opacity-20 transition-opacity duration-1000"
-                        style={{
-                            maskImage: "url('/hero_bg.png')",
-                            WebkitMaskImage: "url('/hero_bg.png')",
-                            maskSize: "cover",
-                            WebkitMaskSize: "cover",
-                            maskPosition: "center",
-                            WebkitMaskPosition: "center",
-                        }}
-                    />
-
-                    {/* Flowing Light Animation Overlay */}
-                    <svg className="absolute inset-0 w-full h-full opacity-50" preserveAspectRatio="none">
-                        <defs>
-                            <linearGradient id="glowPulse" x1="0%" y1="0%" x2="100%" y2="0%">
-                                <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
-                                <stop offset="50%" stopColor="#ffffff" stopOpacity="1" />
-                                <stop offset="100%" stopColor="#007BFF" stopOpacity="0" />
-                            </linearGradient>
-                            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                                <feGaussianBlur stdDeviation="3" result="blur" />
-                                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                            </filter>
-                        </defs>
-
-                        <g filter="url(#glow)">
-                            <path d="M-100,100 C200,300 400,-100 800,200 S1200,600 1600,100" fill="none" stroke="url(#glowPulse)" strokeWidth="2.5"
-                                className="animated-flow" style={{ animationDuration: username.trim().length >= 3 ? '1.5s' : '4s', animationDelay: '0s' }} />
-                            <path d="M-100,500 C300,700 500,200 900,400 S1400,-100 1800,500" fill="none" stroke="url(#glowPulse)" strokeWidth="1.5"
-                                className="animated-flow" style={{ animationDuration: username.trim().length >= 3 ? '1.8s' : '5s', animationDelay: '0.5s' }} />
-                            <path d="M1600,800 C1100,600 900,900 500,700 S0,900 -200,700" fill="none" stroke="url(#glowPulse)" strokeWidth="2"
-                                className="animated-flow" style={{ animationDuration: username.trim().length >= 3 ? '2s' : '6s', animationDelay: '1s' }} />
-                            <path d="M1200,-100 C1000,200 800,500 400,300 S-100,800 -300,600" fill="none" stroke="url(#glowPulse)" strokeWidth="1.5"
-                                className="animated-flow-reverse" style={{ animationDuration: username.trim().length >= 3 ? '1.7s' : '4.5s', animationDelay: '0.2s' }} />
-                        </g>
-                    </svg>
-
-                    <style>{`
-                        @keyframes flow {
-                            from { stroke-dashoffset: 2000; }
-                            to { stroke-dashoffset: -2000; }
-                        }
-                        @keyframes flowReverse {
-                            from { stroke-dashoffset: -2000; }
-                            to { stroke-dashoffset: 2000; }
-                        }
-                        .animated-flow {
-                            stroke-dasharray: 400 1600;
-                            animation-name: flow;
-                            animation-iteration-count: infinite;
-                            animation-timing-function: linear;
-                            transition: animation-duration 0.8s ease;
-                        }
-                        .animated-flow-reverse {
-                            stroke-dasharray: 300 1700;
-                            animation-name: flowReverse;
-                            animation-iteration-count: infinite;
-                            animation-timing-function: linear;
-                            transition: animation-duration 0.8s ease;
-                        }
-                    `}</style>
-                </div>
-
-                {/* Top-Left Branding */}
-                <div className="absolute top-6 left-6 sm:top-8 sm:left-8 z-30 flex items-center gap-2">
-                    <BerryLogo className="w-8 h-8" glow={true} />
-                    <span className="text-xl font-bold tracking-tight text-white/90">ChatBerry</span>
-                </div>
-
-                {/* Hero / Top Section */}
-                <div className="flex-1 flex flex-col items-center justify-center px-6 pt-12 pb-4 z-10">
-                    <div className="w-16 h-16 rounded-2xl bg-[#111] flex items-center justify-center shadow-lg border border-white/5 mb-8">
-                        <BerryLogo className="w-10 h-10" glow={true} />
+                {/* ── Navigation Bar ── */}
+                <header className="w-full h-16 sm:h-20 flex items-center justify-between px-6 sm:px-10 z-30 shrink-0">
+                    <div className="flex items-center gap-2.5">
+                        <MessageSquare className="w-7 h-7 text-black dark:text-white" />
+                        <span className="text-xl font-bold tracking-tight text-black dark:text-white">ChatJeen</span>
                     </div>
-                    {/* Animated Heading */}
-                    <div className="relative w-full max-w-2xl h-[120px] sm:h-[150px] mb-4 flex items-center justify-center">
-                        <svg className="w-full h-full overflow-visible" viewBox="0 0 600 160">
-                            <defs>
-                                <mask id="textConnect">
-                                    <text x="50%" y="65" textAnchor="middle" className="font-bold tracking-tight font-sans" fill="white" style={{ fontSize: '64px' }}>Enter</text>
-                                </mask>
-                                <mask id="textInstantly">
-                                    <text x="50%" y="135" textAnchor="middle" className="font-bold tracking-tight font-sans" fill="white" style={{ fontSize: '64px' }}>The Void.</text>
-                                </mask>
-                                <linearGradient id="glowGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-                                    <stop offset="0%" stopColor="#007BFF" stopOpacity="0" />
-                                    <stop offset="50%" stopColor="#007BFF" stopOpacity="1" />
-                                    <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
-                                </linearGradient>
-                                <linearGradient id="glowGlowRev" x1="100%" y1="0%" x2="0%" y2="0%">
-                                    <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-                                    <stop offset="50%" stopColor="#007BFF" stopOpacity="1" />
-                                    <stop offset="100%" stopColor="#007BFF" stopOpacity="0" />
-                                </linearGradient>
-                            </defs>
+                    <button
+                        onClick={() => document.documentElement.classList.toggle('dark')}
+                        className="p-2.5 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/20 transition-colors"
+                        aria-label="Toggle theme"
+                    >
+                        <Sun size={18} className="hidden dark:block" />
+                        <Moon size={18} className="block dark:hidden" />
+                    </button>
+                </header>
 
-                            {/* Base Text */}
-                            <text x="50%" y="65" textAnchor="middle" className="font-bold tracking-tight font-sans" fill="#ffffff" style={{ fontSize: '64px' }}>Enter</text>
-                            <text x="50%" y="135" textAnchor="middle" className="font-bold tracking-tight font-sans" fill="#ffffff" style={{ fontSize: '64px' }}>The Void.</text>
+                {/* ── Hero Section ── */}
+                <main className="flex-1 flex flex-col items-center justify-center px-6 text-center pb-24">
+                    <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tighter text-black dark:text-white leading-[1.05] mb-6">
+                        Chat with Strangers<br />Instantly.
+                    </h1>
 
-                            {/* Masked Flow Lines traversing the text */}
-                            <g mask="url(#textConnect)">
-                                {/* Path starts at C (approx x=180), waves through letters to t (approx x=420) */}
-                                <path d="M160,45 Q220,15 260,60 T340,30 T440,50" fill="none" stroke="url(#glowGlow)" strokeWidth="16" className="text-path-flow" style={{ animationDuration: username.trim().length >= 3 ? '1.5s' : '3s' }} />
-                            </g>
-                            <g mask="url(#textInstantly)">
-                                {/* Path starts at y (approx x=440), waves through letters to I (approx x=160) */}
-                                <path d="M440,135 Q380,165 340,110 T260,140 T160,115" fill="none" stroke="url(#glowGlowRev)" strokeWidth="16" className="text-path-flow-reverse" style={{ animationDuration: username.trim().length >= 3 ? '1.5s' : '3s' }} />
-                            </g>
-                        </svg>
-                        <style>{`
-                            @keyframes textFlow {
-                                from { stroke-dashoffset: 800; }
-                                to { stroke-dashoffset: -800; }
-                            }
-                            @keyframes textFlowRev {
-                                from { stroke-dashoffset: -800; }
-                                to { stroke-dashoffset: 800; }
-                            }
-                            .text-path-flow {
-                                stroke-dasharray: 150 800;
-                                animation: textFlow infinite linear;
-                                transition: animation-duration 0.8s ease;
-                            }
-                            .text-path-flow-reverse {
-                                stroke-dasharray: 150 800;
-                                animation: textFlowRev infinite linear;
-                                animation-delay: 0.5s;
-                                transition: animation-duration 0.8s ease;
-                            }
-                        `}</style>
-                    </div>
-                    <p className="text-gray-400 text-lg sm:text-xl text-center max-w-sm leading-relaxed">
-                        A high-fidelity space for meaningful randomness.<br />No logs, just light.
+                    <p className="text-lg sm:text-xl text-gray-500 dark:text-gray-400 mb-14 max-w-lg font-medium">
+                        No registration required. 100% Anonymous.
                     </p>
-                </div>
 
-                {/* Bottom Card / Thumb-Zone Optimized */}
-                <div className="relative z-20 w-full px-4 pb-12 sm:pb-16 flex flex-col items-center">
-                    <div className="w-full max-w-sm bg-white/5 backdrop-blur-2xl border border-white/10 p-6 sm:p-8 rounded-[32px] shadow-2xl flex flex-col items-center">
-                        <h2 className="text-xl font-medium mb-6 text-white tracking-tight">Who are you today?</h2>
-
-                        <div className="w-full bg-[#111] border border-white/10 rounded-2xl shadow-sm focus-within:ring-2 focus-within:ring-vibrantBlue/40 transition-all duration-300 mb-6 flex items-center px-4 py-1.5 h-16">
-                            <Users className="text-gray-400 mr-3 shrink-0" size={22} />
-                            <input
-                                type="text"
-                                value={username}
-                                onChange={(e) => setUsername(e.target.value)}
-                                placeholder="What should we call you tonight?"
-                                className="bg-transparent text-white placeholder-gray-500 w-full focus:outline-none text-[17px] font-medium"
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && username.trim().length >= 3) {
-                                        setScreen('CHAT');
-                                    }
-                                }}
-                                autoFocus
-                            />
-                        </div>
-
-                        <button
-                            onClick={() => setScreen('CHAT')}
-                            disabled={username.trim().length < 3}
-                            className={`w-full h-16 rounded-[20px] font-semibold text-[17px] transition-all duration-300 flex items-center justify-center gap-2 border-2 ${username.trim().length >= 3
-                                ? 'bg-vibrantBlue border-vibrantBlue hover:bg-[#0056b3] text-white shadow-[0_8px_20px_rgba(0,123,255,0.3)] animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_infinite]'
-                                : 'bg-transparent border-vibrantBlue/40 text-vibrantBlue/70 cursor-not-allowed hover:bg-vibrantBlue/5'
-                                }`}
-                        >
-                            Enter Atmosphere
-                        </button>
-                    </div>
-
-                    {/* Trust Signals Footer */}
-                    <div className="mt-8 flex items-center justify-center gap-2 text-vibrantBlue/70 text-sm font-medium">
-                        <span className="w-2 h-2 rounded-full bg-vibrantBlue relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-vibrantBlue opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-vibrantBlue"></span>
-                        </span>
-                        AI-Protected & Anonymous
-                    </div>
-                </div>
-
-                {/* Background Ambient Glows */}
-                <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-vibrantBlue/5 blur-[120px] pointer-events-none"></div>
-                <div className="absolute bottom-[-10%] right-[-10%] w-[400px] h-[400px] rounded-full bg-vibrantBlue/5 blur-[100px] pointer-events-none"></div>
+                    <button
+                        id="start-text-chat"
+                        onClick={() => {
+                            setScreen('CHAT');
+                            connectWebSocket();
+                        }}
+                        className="group relative inline-flex items-center justify-center gap-3 px-10 py-5 sm:px-14 sm:py-6 text-xl sm:text-2xl font-bold text-white bg-black dark:text-black dark:bg-white rounded-full shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(255,255,255,0.12)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.25)] dark:hover:shadow-[0_12px_40px_rgba(255,255,255,0.25)] active:scale-[0.97] transition-all duration-300"
+                    >
+                        Start Text Chat
+                        <FastForward className="w-6 h-6 sm:w-7 sm:h-7 group-hover:translate-x-1 transition-transform duration-300" />
+                    </button>
+                </main>
             </div>
         );
     }
 
+
     return (
-        <div className="flex flex-col h-screen bg-black text-[#F2F2F7] font-sans antialiased selection:bg-[#0A84FF]/30 transition-colors duration-300">
+        <div className="flex flex-col h-screen w-full overflow-x-hidden bg-black text-[#F2F2F7] font-sans antialiased selection:bg-[#0A84FF]/30 transition-colors duration-300">
             {/* Header / Navigation Bar */}
             <header className="h-14 sm:h-16 flex items-center justify-between px-4 sm:px-6 bg-[#111111]/80 backdrop-blur-xl border-b border-white/5 shadow-sm z-30 sticky top-0 transition-all duration-300">
                 <div className="flex items-center gap-3">
                     <div className="flex items-center justify-center">
-                        <BerryLogo className="w-7 h-7" glow={true} />
+                        <MessageSquare className="w-7 h-7 text-vibrantBlue" />
                     </div>
-                    <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-white">ChatBerry</h1>
+                    <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-white">ChatJeen</h1>
                     <div className="flex items-center gap-2 bg-black/40 px-2.5 py-1 rounded-full border border-white/5">
                         <span
                             className={`w-2 h-2 rounded-full transition-colors duration-300 flex-shrink-0 ${status === 'MATCHED' ? 'bg-[#22C55E] animate-pulse' : 'bg-[#EF4444]'}`}
@@ -628,7 +483,7 @@ export default function App() {
                         <div className="w-24 h-24 bg-gradient-to-b from-[#111] to-black rounded-[28px] border border-white/10 flex items-center justify-center mb-8 shadow-2xl shadow-vibrantBlue/10">
                             <BerryLogo className="w-16 h-16" glow={true} />
                         </div>
-                        <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight text-white">ChatBerry</h2>
+                        <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight text-white">ChatJeen</h2>
                         <p className="text-gray-400 text-[15px] sm:text-[17px] max-w-sm mb-12 leading-relaxed">
                             A fast, minimal, and secure way to chat.
                         </p>

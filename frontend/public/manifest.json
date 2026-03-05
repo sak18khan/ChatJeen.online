@@ -1,0 +1,17 @@
+{
+    "name": "ChatJeen App",
+    "short_name": "ChatJeen",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#1e1e24",
+    "theme_color": "#1e1e24",
+    "description": "Connect instantly in the dark.",
+    "icons": [
+        {
+            "src": "/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}
