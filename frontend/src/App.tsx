@@ -1,313 +1,221 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Send, Users, LogOut, Settings, Power, MessageSquare, FastForward, Sun, Moon } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { useState, useEffect, lazy, Suspense } from 'react';
+import { MessageSquare, FastForward, Sun, Moon, Mic, Radio } from 'lucide-react';
 
-type Message = {
-    id: string;
-    sender: 'me' | 'stranger' | 'system';
-    text: string;
-    timestamp?: string;
-};
+const ChatView = lazy(() => import('./components/ChatView'));
+const VoiceChatView = lazy(() => import('./components/VoiceChatView'));
+const DrawSurviveView = lazy(() => import('./components/DrawSurviveView'));
+import SEOPage from './components/SEOPage';
+import GuidelinesPage from './components/GuidelinesPage';
+import ReportAbuse from './components/ReportAbuse';
+import Footer from './components/Footer';
+import { SEO_CONTENT } from './data/seoContent';
+import { GUIDELINES_CONTENT } from './data/guidelinesContent';
 
-// Abstract Digital Berry Logo Component
-const BerryLogo = ({ className = "w-6 h-6", glow = false, variant = 'berry_1' }: { className?: string, glow?: boolean, variant?: string }) => {
 
-    // Set colors based on whether this is me or stranger later, but for now gradient is fine
-    // Or we can assume berry_1 to berry_5 are SVG shapes.
-
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className={`${className} ${glow ? 'drop-shadow-[0_0_8px_rgba(0,123,255,0.6)]' : ''}`}
-        >
-            <defs>
-                <linearGradient id="berryGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#007BFF" />
-                    <stop offset="100%" stopColor="#0056b3" />
-                </linearGradient>
-            </defs>
-
-            {variant === 'berry_1' && (
-                <>
-                    <path d="M12 11 L16 15" stroke="#007BFF" strokeWidth="1.5" strokeLinecap="round" />
-                    <path d="M8 14 L12 11" stroke="#007BFF" strokeWidth="1.5" strokeLinecap="round" />
-                    <path d="M12 3 L12 8 M12 3 L9 6 M12 3 L15 6" stroke="url(#berryGradient)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    <circle cx="12" cy="11" r="3.5" fill="url(#berryGradient)" />
-                    <circle cx="8" cy="14" r="2.5" fill="url(#berryGradient)" />
-                    <circle cx="16" cy="15" r="3" fill="url(#berryGradient)" />
-                    <circle cx="10" cy="18" r="2" fill="url(#berryGradient)" />
-                    <circle cx="14" cy="19" r="1.5" fill="url(#berryGradient)" />
-                </>
-            )}
-            {variant === 'berry_2' && (
-                <>
-                    <path d="M12 8 L18 13 L12 18 L6 13 Z" fill="url(#berryGradient)" fillOpacity="0.2" stroke="url(#berryGradient)" strokeWidth="1.5" />
-                    <circle cx="12" cy="13" r="2.5" fill="url(#berryGradient)" />
-                    <path d="M12 2 L12 6 M12 2 L9 5" stroke="url(#berryGradient)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </>
-            )}
-            {variant === 'berry_3' && (
-                <>
-                    <rect x="7" y="10" width="10" height="9" rx="3" fill="url(#berryGradient)" />
-                    <path d="M12 2 C9 5 15 7 12 10" stroke="url(#berryGradient)" strokeWidth="2" strokeLinecap="round" fill="none" />
-                    <circle cx="12" cy="14.5" r="1.5" fill="#000" />
-                </>
-            )}
-            {variant === 'berry_4' && (
-                <>
-                    <path d="M12 4 L14 8 L12 10 L10 8 Z" fill="url(#berryGradient)" />
-                    <path d="M12 11 L16 18 L8 18 Z" fill="url(#berryGradient)" />
-                    <circle cx="12" cy="15" r="1.5" fill="#000" />
-                </>
-            )}
-            {variant === 'berry_5' && (
-                <>
-                    <circle cx="9" cy="13" r="3" fill="url(#berryGradient)" />
-                    <circle cx="15" cy="13" r="3" fill="url(#berryGradient)" />
-                    <circle cx="12" cy="17" r="3" fill="url(#berryGradient)" />
-                    <path d="M12 2 C10 6 14 8 12 11" stroke="url(#berryGradient)" strokeWidth="2" strokeLinecap="round" fill="none" />
-                </>
-            )}
-        </svg>
-    )
-};
+const INTEREST_TAGS = ['Music', 'Coding', 'Movies', 'Travel', 'Fitness', 'Gaming', 'Art', 'Food', 'Tech'];
 
 export default function App() {
-    const [screen, setScreen] = useState<'PREFLIGHT' | 'CHAT'>('PREFLIGHT');
+    const [currentPath, setCurrentPath] = useState(window.location.pathname);
+    const [screen, setScreen] = useState<'PREFLIGHT' | 'CHAT' | 'VOICE_CHAT' | 'DRAW_SURVIVE' | 'SEO_PAGE' | 'GUIDELINE_PAGE' | 'REPORT_ABUSE'>(() => {
+        const path = window.location.pathname;
+        if (path === '/randomchat') return 'CHAT';
+        if (path === '/voice-chat') return 'VOICE_CHAT';
+        if (path === '/draw-survive') return 'DRAW_SURVIVE';
+        if (path === '/report-abuse') return 'REPORT_ABUSE';
+        if (Object.keys(SEO_CONTENT).includes(path)) return 'SEO_PAGE';
+        if (Object.keys(GUIDELINES_CONTENT).includes(path)) return 'GUIDELINE_PAGE';
+        return 'PREFLIGHT';
+    });
+
+    // Global states
     const [username, setUsername] = useState('');
-    const [messages, setMessages] = useState<Message[]>([]);
-    const [inputMessage, setInputMessage] = useState('');
-    const [status, setStatus] = useState<'IDLE' | 'SEARCHING' | 'MATCHED'>('IDLE');
-    const [myBerry, setMyBerry] = useState<string>('berry_1');
-    const [strangerBerry, setStrangerBerry] = useState<string>('berry_2');
-    const [disconnectClicks, setDisconnectClicks] = useState(0);
-    const [chatTime, setChatTime] = useState(0);
-    const [showMilestoneToast, setShowMilestoneToast] = useState(false);
-    const [partnerUsername, setPartnerUsername] = useState<string>('Someone');
-    const messagesEndRef = useRef<HTMLDivElement>(null);
-    const wsRef = useRef<WebSocket | null>(null);
-    const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
 
-    const triggerMilestone = () => {
-        playSound('MILESTONE_REACHED');
-        setShowMilestoneToast(true);
+    const toggleInterest = (interest: string) => {
+        if (selectedInterests.includes(interest)) {
+            setSelectedInterests(prev => prev.filter(i => i !== interest));
+        } else if (selectedInterests.length < 5) {
+            setSelectedInterests(prev => [...prev, interest]);
+        }
+    };
 
-        // Trigger Confetti Burst
-        confetti({
-            particleCount: 150,
-            spread: 100,
-            origin: { x: 0.5, y: 0.5 },
-            colors: ['#007BFF', '#00FFFF'],
-            disableForReducedMotion: true,
-            zIndex: 100
+    const handleStartChat = () => {
+        window.history.pushState(null, '', '/randomchat');
+        setScreen('CHAT');
+    };
+
+    const handleStartVoiceChat = () => {
+        window.history.pushState(null, '', '/voice-chat');
+        setScreen('VOICE_CHAT');
+    };
+
+    const handleStartDrawSurvive = () => {
+        window.history.pushState(null, '', '/draw-survive');
+        setScreen('DRAW_SURVIVE');
+    };
+
+    const handleBackHome = () => {
+        window.history.pushState(null, '', '/');
+        setScreen('PREFLIGHT');
+        setCurrentPath('/');
+    };
+
+    // Handle Direct Load & Back Button Navigation
+    useEffect(() => {
+        const handlePopState = () => {
+            const path = window.location.pathname;
+            setCurrentPath(path);
+            if (path === '/randomchat') {
+                setScreen('CHAT');
+            } else if (path === '/voice-chat') {
+                setScreen('VOICE_CHAT');
+            } else if (path === '/draw-survive') {
+                setScreen('DRAW_SURVIVE');
+            } else if (path === '/report-abuse') {
+                setScreen('REPORT_ABUSE');
+            } else if (Object.keys(SEO_CONTENT).includes(path)) {
+                setScreen('SEO_PAGE');
+            } else if (Object.keys(GUIDELINES_CONTENT).includes(path)) {
+                setScreen('GUIDELINE_PAGE');
+            } else {
+                setScreen('PREFLIGHT');
+            }
+        };
+
+        window.addEventListener('popstate', handlePopState);
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, [screen]);
+
+    // Update SEO headers based on currentPath
+    useEffect(() => {
+        const canonicalUrl = `https://chatjeen.online${currentPath}`;
+        let title = "ChatJeen – Random Chat with Strangers | Anonymous Chat No Signup";
+        let description = "ChatJeen lets you instantly chat with random strangers online. No signup, no login, and completely anonymous. Start random text chat with people from around the world in seconds.";
+
+        if (screen === 'SEO_PAGE' && SEO_CONTENT[currentPath as keyof typeof SEO_CONTENT]) {
+            const pageData = SEO_CONTENT[currentPath as keyof typeof SEO_CONTENT];
+            title = pageData.title;
+            description = pageData.description;
+        } else if (screen === 'GUIDELINE_PAGE' && GUIDELINES_CONTENT[currentPath as keyof typeof GUIDELINES_CONTENT]) {
+            const pageData = GUIDELINES_CONTENT[currentPath as keyof typeof GUIDELINES_CONTENT];
+            title = `${pageData.title} | ChatJeen`;
+            description = `${pageData.title} and platform guidelines for ChatJeen.online.`;
+        } else if (screen === 'REPORT_ABUSE') {
+            title = "Report Abuse | ChatJeen";
+            description = "Report inappropriate behavior, harassment, or violations of our community guidelines on ChatJeen.";
+        } else if (screen === 'DRAW_SURVIVE') {
+            title = "Draw & Survive - Multiplayer Drawing Battle | ChatJeen";
+            description = "Draw your fighter and battle strangers in real-time. Win streaks, titles, and chaos in the arena.";
+        }
+
+        // Apply Metadata
+        document.title = title;
+        document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+        
+        // Canonical Tag
+        let link: HTMLLinkElement | null = document.querySelector("link[rel='canonical']");
+        if (!link) {
+            link = document.createElement('link');
+            link.setAttribute('rel', 'canonical');
+            document.head.appendChild(link);
+        }
+        link.setAttribute('href', canonicalUrl);
+
+        // Open Graph Tags
+        const ogTags = {
+            'og:title': title,
+            'og:description': description,
+            'og:url': canonicalUrl,
+            'og:type': 'website'
+        };
+
+        Object.entries(ogTags).forEach(([property, content]) => {
+            let meta = document.querySelector(`meta[property='${property}']`);
+            if (!meta) {
+                meta = document.createElement('meta');
+                meta.setAttribute('property', property);
+                document.head.appendChild(meta);
+            }
+            meta.setAttribute('content', content);
         });
 
-        setTimeout(() => {
-            setShowMilestoneToast(false);
-        }, 3000); // Hide toast after 3s
-    };
+    }, [screen, currentPath]);
 
-    const toSentenceCase = (str: string) => {
-        if (!str) return str;
-        return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-    };
+    if (screen === 'CHAT') {
+        return (
+            <Suspense fallback={
+                <div className="flex h-[100dvh] w-full items-center justify-center bg-white dark:bg-black text-black dark:text-white relative">
+                    <div className="relative w-28 h-28 mb-8 flex items-center justify-center text-vibrantBlue animate-pulse">
+                        <MessageSquare size={48} />
+                    </div>
+                    <div className="absolute bottom-10 text-gray-400 text-sm">Preparing Connection...</div>
+                </div>
+            }>
+                <ChatView onBack={handleBackHome} currentPath={currentPath} username={username} interests={selectedInterests} />
+            </Suspense>
+        );
+    }
 
-    // Audio synthesizer for UI sounds
-    const playSound = (type: 'MATCH_FOUND' | 'STRANGER_DISCONNECTED' | 'SERVER_ERROR' | 'MILESTONE_REACHED') => {
-        if (document.hidden) return; // Prevent fatigue when tab is in background
+    if (screen === 'VOICE_CHAT') {
+        return (
+            <Suspense fallback={
+                <div className="flex h-[100dvh] w-full items-center justify-center bg-black text-white relative">
+                    <div className="relative w-28 h-28 mb-8 flex items-center justify-center text-vibrantBlue animate-pulse">
+                        <Mic size={48} />
+                    </div>
+                    <div className="absolute bottom-10 text-gray-500 text-sm">Initializing Audio Stream...</div>
+                </div>
+            }>
+                <VoiceChatView onBack={handleBackHome} username={username} interests={selectedInterests} />
+            </Suspense>
+        );
+    }
 
-        const Ctx = window.AudioContext || (window as any).webkitAudioContext;
-        if (!Ctx) return;
-        const ctx = new Ctx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+    if (screen === 'DRAW_SURVIVE') {
+        return (
+            <Suspense fallback={
+                <div className="flex h-[100dvh] w-full items-center justify-center bg-black text-white relative">
+                    <div className="relative w-28 h-28 mb-8 flex items-center justify-center text-vibrantBlue animate-pulse">
+                        <FastForward size={48} />
+                    </div>
+                    <div className="absolute bottom-10 text-gray-500 text-sm">Loading Arena...</div>
+                </div>
+            }>
+                <DrawSurviveView onBack={handleBackHome} username={username} />
+            </Suspense>
+        );
+    }
 
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        const now = ctx.currentTime;
+    if (screen === 'SEO_PAGE') {
+        const pageData = SEO_CONTENT[currentPath as keyof typeof SEO_CONTENT];
+        if (!pageData) return null;
+        return (
+            <div className="flex flex-col min-h-screen">
+                <SEOPage {...pageData} />
+                <Footer />
+            </div>
+        );
+    }
 
-        if (type === 'MATCH_FOUND') {
-            // Warm upward chime
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(440, now);
-            osc.frequency.setValueAtTime(554.37, now + 0.1);
-            gain.gain.setValueAtTime(0, now);
-            gain.gain.linearRampToValueAtTime(0.5, now + 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-            osc.start(now);
-            osc.stop(now + 0.5);
-        } else if (type === 'STRANGER_DISCONNECTED') {
-            // Muted downward thump
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(300, now);
-            osc.frequency.exponentialRampToValueAtTime(100, now + 0.2);
-            gain.gain.setValueAtTime(0, now);
-            gain.gain.linearRampToValueAtTime(0.3, now + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-            osc.start(now);
-            osc.stop(now + 0.4);
-        } else if (type === 'SERVER_ERROR') {
-            // Double-tap beep
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(400, now);
-            gain.gain.setValueAtTime(0, now);
-            gain.gain.linearRampToValueAtTime(0.2, now + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-            gain.gain.setValueAtTime(0, now + 0.15);
-            gain.gain.linearRampToValueAtTime(0.2, now + 0.17);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-            osc.start(now);
-            osc.stop(now + 0.3);
-        } else if (type === 'MILESTONE_REACHED') {
-            // High-quality success chime
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(880, now);
-            osc.frequency.setValueAtTime(1108.73, now + 0.15); // A5 to C#6
-            gain.gain.setValueAtTime(0, now);
-            gain.gain.linearRampToValueAtTime(0.4, now + 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.1, now + 0.15);
-            gain.gain.linearRampToValueAtTime(0.4, now + 0.2);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
-            osc.start(now);
-            osc.stop(now + 0.5);
-        }
-        setTimeout(() => ctx.close(), 1000);
-    };
+    if (screen === 'GUIDELINE_PAGE') {
+        const pageData = GUIDELINES_CONTENT[currentPath as keyof typeof GUIDELINES_CONTENT];
+        if (!pageData) return null;
+        return (
+            <div className="flex flex-col min-h-screen">
+                <GuidelinesPage {...pageData} />
+                <Footer />
+            </div>
+        );
+    }
 
-    // Auto-scroll to bottom whenever messages change
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    };
-    useEffect(() => {
-        scrollToBottom();
-    }, [messages]);
-
-    // Timer Logic
-    useEffect(() => {
-        if (status === 'MATCHED') {
-            setChatTime(0);
-            timerRef.current = setInterval(() => {
-                setChatTime(prev => prev + 1);
-            }, 1000);
-        } else {
-            if (timerRef.current) clearInterval(timerRef.current);
-            setChatTime(0);
-            setShowMilestoneToast(false);
-        }
-        return () => {
-            if (timerRef.current) clearInterval(timerRef.current);
-        };
-    }, [status]);
-
-    // Client timer has been migrated to the server-side `milestone` event.
-
-    const formatTime = (seconds: number) => {
-        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-        const s = (seconds % 60).toString().padStart(2, '0');
-        return `${m}:${s}`;
-    };
-
-    const connectWebSocket = () => {
-        if (wsRef.current) return;
-
-        // Connect to backend WebSocket with username
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const host = window.location.host;
-        const userLang = navigator.language.split('-')[0] || 'en';
-        const wsUrl = `${protocol}//${host}/ws?username=${encodeURIComponent(username || 'Someone')}&lang=${encodeURIComponent(userLang)}`;
-        const ws = new WebSocket(wsUrl);
-
-        ws.onopen = () => {
-            setStatus('SEARCHING');
-            setMessages([]);
-        };
-
-        ws.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-            if (data.type === 'system') {
-                let text = data.content;
-
-                // Keep the header notification synced with the Sentence Case name logic
-                if (text.includes('Connected to') && data.peer_username) {
-                    text = `Connected to ${toSentenceCase(data.peer_username)}! Say hi!`;
-                }
-
-                setMessages(prev => [...prev, { id: Date.now().toString() + Math.random(), sender: 'system', text }]);
-
-                if (text.includes('Connected to') || text.includes('Say hi')) {
-                    setStatus('MATCHED');
-                    playSound('MATCH_FOUND');
-                    if (data.your_berry) setMyBerry(data.your_berry);
-                    if (data.peer_berry) setStrangerBerry(data.peer_berry);
-                    if (data.peer_username) setPartnerUsername(toSentenceCase(data.peer_username));
-                } else if (text.includes('Searching') || text.includes('disconnected')) {
-                    setStatus('SEARCHING');
-                    setMessages([]); // Immediately clear the chat
-                    setPartnerUsername('Someone');
-                    if (text.includes('disconnected')) {
-                        playSound('STRANGER_DISCONNECTED');
-                    }
-                }
-            } else if (data.type === 'milestone') {
-                triggerMilestone();
-            } else if (data.type === 'message') {
-                const now = new Date();
-                const timestamp = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-                setMessages(prev => [...prev, { id: Date.now().toString() + Math.random(), sender: 'stranger', text: data.content, timestamp }]);
-            } else if (data.type === 'session_end') {
-                setScreen('PREFLIGHT');
-                setUsername('');
-                setMessages([]);
-                setStatus('IDLE');
-                if (wsRef.current) {
-                    wsRef.current.close();
-                }
-            }
-        };
-
-        ws.onclose = () => {
-            setStatus('IDLE');
-            playSound('SERVER_ERROR');
-            setMessages(prev => [...prev, { id: Date.now().toString(), sender: 'system', text: 'Disconnected from server.' }]);
-            wsRef.current = null;
-        };
-
-        wsRef.current = ws;
-    };
-
-    const handleSend = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!inputMessage.trim() || status !== 'MATCHED' || !wsRef.current) return;
-
-        const now = new Date();
-        const timestamp = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-
-        wsRef.current.send(JSON.stringify({ content: inputMessage }));
-        setMessages(prev => [...prev, { id: Date.now().toString() + Math.random(), sender: 'me', text: inputMessage, timestamp }]);
-        setInputMessage('');
-    };
-
-    const startSearching = () => {
-        connectWebSocket();
-    };
-
-    const skipStranger = () => {
-        if (wsRef.current && status === 'MATCHED') {
-            wsRef.current.send(JSON.stringify({ content: '/next' }));
-            setStatus('SEARCHING');
-        }
-    };
-
-    // Cleanup on unmount
-    useEffect(() => {
-        return () => {
-            if (wsRef.current) {
-                wsRef.current.close();
-            }
-        };
-    }, []);
+    if (screen === 'REPORT_ABUSE') {
+        return (
+            <div className="flex flex-col min-h-screen">
+                <ReportAbuse />
+                <Footer />
+            </div>
+        );
+    }
 
     if (screen === 'PREFLIGHT') {
         return (
@@ -329,246 +237,206 @@ export default function App() {
                     </button>
                 </header>
 
+                {/* ── High-Tech Animated Background ── */}
+                <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden opacity-30 dark:opacity-20 transition-opacity duration-1000">
+                    <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
+                        <defs>
+                            <linearGradient id="glowPulse" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
+                                <stop offset="50%" stopColor="currentColor" stopOpacity="1" />
+                                <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+                            </linearGradient>
+                            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feGaussianBlur stdDeviation="3" result="blur" />
+                                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                            </filter>
+                        </defs>
+
+                        <g filter="url(#glow)" className="text-vibrantBlue">
+                            <path d="M-100,100 C200,300 400,-100 800,200 S1200,600 1600,100" fill="none" stroke="url(#glowPulse)" strokeWidth="2" className="animate-[flow_4s_linear_infinite]" />
+                            <path d="M-100,500 C300,700 500,200 900,400 S1400,-100 1800,500" fill="none" stroke="url(#glowPulse)" strokeWidth="1" className="animate-[flow_5s_linear_infinite_0.5s]" />
+                            <path d="M1600,800 C1100,600 900,900 500,700 S0,900 -200,700" fill="none" stroke="url(#glowPulse)" strokeWidth="1.5" className="animate-[flow_6s_linear_infinite_1s]" />
+                        </g>
+                    </svg>
+
+                    <style>{`
+                        @keyframes flow {
+                            from { stroke-dashoffset: 2000; }
+                            to { stroke-dashoffset: -2000; }
+                        }
+                        path {
+                            stroke-dasharray: 400 1600;
+                        }
+                    `}</style>
+                </div>
+
                 {/* ── Hero Section ── */}
-                <main className="flex-1 flex flex-col items-center justify-center px-6 text-center pb-24">
+                <main className="flex-1 flex flex-col items-center justify-center px-6 text-center pt-12 pb-24 border-b border-black/5 dark:border-white/5">
+                    <div className="mb-6 flex items-center gap-2 px-4 py-1.5 rounded-full bg-vibrantBlue/10 border border-vibrantBlue/20 animate-bounce duration-[2000ms]">
+                        <Radio size={14} className="text-vibrantBlue" />
+                        <span className="text-xs font-bold text-vibrantBlue uppercase tracking-wider">Now Introducing Voice Mode</span>
+                    </div>
+
                     <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tighter text-black dark:text-white leading-[1.05] mb-6">
                         Chat with Strangers<br />Instantly.
                     </h1>
 
-                    <p className="text-lg sm:text-xl text-gray-500 dark:text-gray-400 mb-14 max-w-lg font-medium">
+                    <p className="text-lg sm:text-xl text-gray-500 dark:text-gray-400 mb-10 max-w-lg font-medium">
                         No registration required. 100% Anonymous.
                     </p>
 
-                    <button
-                        id="start-text-chat"
-                        onClick={() => {
-                            setScreen('CHAT');
-                            connectWebSocket();
-                        }}
-                        className="group relative inline-flex items-center justify-center gap-3 px-10 py-5 sm:px-14 sm:py-6 text-xl sm:text-2xl font-bold text-white bg-black dark:text-black dark:bg-white rounded-full shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(255,255,255,0.12)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.25)] dark:hover:shadow-[0_12px_40px_rgba(255,255,255,0.25)] active:scale-[0.97] transition-all duration-300"
-                    >
-                        Start Text Chat
-                        <FastForward className="w-6 h-6 sm:w-7 sm:h-7 group-hover:translate-x-1 transition-transform duration-300" />
-                    </button>
+                    <div className="w-full max-w-lg mb-10">
+                        <div className="flex flex-wrap justify-center gap-2 mb-6">
+                            {INTEREST_TAGS.map(tag => (
+                                <button
+                                    key={tag}
+                                    onClick={() => toggleInterest(tag)}
+                                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all border ${selectedInterests.includes(tag)
+                                            ? 'bg-vibrantBlue text-white border-vibrantBlue shadow-lg shadow-vibrantBlue/20 scale-105'
+                                            : 'bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 border-transparent hover:border-gray-300 dark:hover:border-white/20'
+                                        }`}
+                                >
+                                    {tag}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="relative group">
+                            <input
+                                type="text"
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                                placeholder="Enter a display name (optional)"
+                                className="w-full h-14 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl px-5 text-lg focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white transition-all placeholder:text-gray-400"
+                            />
+                            <div className="absolute inset-0 rounded-2xl ring-1 ring-black/5 dark:ring-white/5 pointer-events-none group-hover:ring-black/10 dark:group-hover:ring-white/10 transition-all"></div>
+                        </div>
+                        <p className="text-[11px] text-gray-400 mt-3 uppercase tracking-widest font-bold">Select up to 5 interests (optional)</p>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
+                        <button
+                            id="start-text-chat"
+                            onClick={handleStartChat}
+                            className="group relative inline-flex items-center justify-center gap-3 px-10 py-5 text-xl font-bold text-white bg-black dark:text-black dark:bg-white rounded-full shadow-lg hover:shadow-xl active:scale-[0.97] transition-all duration-300 w-full sm:w-auto"
+                        >
+                            Start Text Chat
+                            <FastForward className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+                        </button>
+
+                        <button
+                            id="start-voice-chat"
+                            onClick={handleStartVoiceChat}
+                            className="group relative inline-flex items-center justify-center gap-3 px-10 py-5 text-xl font-bold text-white bg-vibrantBlue rounded-full shadow-[0_8px_30px_rgba(0,123,255,0.2)] hover:shadow-[0_12px_40px_rgba(0,123,255,0.4)] active:scale-[0.97] transition-all duration-300 w-full sm:w-auto overflow-hidden"
+                        >
+                            <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            Start Voice Chat
+                            <Mic className="w-6 h-6 group-hover:scale-110 transition-transform" />
+                        </button>
+                    </div>
+
+                    <div className="flex flex-col items-center gap-4 mb-20 w-full max-w-lg">
+                        <button
+                            id="start-draw-survive"
+                            onClick={handleStartDrawSurvive}
+                            className="group relative w-full h-[120px] rounded-3xl overflow-hidden bg-gradient-to-r from-blue-600 to-indigo-700 shadow-2xl hover:scale-[1.02] transition-all active:scale-[0.98]"
+                        >
+                            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20"></div>
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
+                            <div className="relative h-full flex items-center justify-between px-8">
+                                <div className="text-left">
+                                    <div className="text-sm font-black text-blue-200 uppercase tracking-[0.2em] mb-1">New Game Mode</div>
+                                    <div className="text-3xl font-black text-white tracking-tighter">DRAW & SURVIVE</div>
+                                    <div className="text-xs font-bold text-white/60 uppercase tracking-widest mt-1 italic">Multiplayer Arena</div>
+                                </div>
+                                <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 group-hover:bg-white/20 transition-colors">
+                                    <FastForward className="w-8 h-8 text-white group-hover:translate-x-1 transition-transform" />
+                                </div>
+                            </div>
+                        </button>
+                        <p className="text-center text-sm text-gray-500 dark:text-gray-400 font-medium">
+                            Draw your fighter. Battle strangers. Build your streak.
+                        </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-sm font-medium text-gray-400">
+                        <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                        AI-Protected & Anonymous
+                    </div>
                 </main>
+
+                {/* ── Details Sections ── */}
+                <section className="py-24 px-6 max-w-5xl mx-auto w-full grid grid-cols-1 md:grid-cols-3 gap-12">
+                    <div className="space-y-4">
+                        <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-white/5 flex items-center justify-center text-2xl">⚡</div>
+                        <h3 className="text-xl font-bold">Instant Access</h3>
+                        <p className="text-gray-500 dark:text-gray-400 leading-relaxed">No signups, no emails. Just enter a name and start chatting with people worldwide in seconds.</p>
+                    </div>
+                    <div className="space-y-4">
+                        <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-white/5 flex items-center justify-center text-2xl">🔒</div>
+                        <h3 className="text-xl font-bold">Private & Secure</h3>
+                        <p className="text-gray-500 dark:text-gray-400 leading-relaxed">All chats are end-to-end feel and anonymous. We don't log your conversations or personal data.</p>
+                    </div>
+                    <div className="space-y-4">
+                        <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-white/5 flex items-center justify-center text-2xl">🌍</div>
+                        <h3 className="text-xl font-bold">Global Connection</h3>
+                        <p className="text-gray-500 dark:text-gray-400 leading-relaxed">Connect with interesting strangers from across the globe and have meaningful randomness.</p>
+                    </div>
+                </section>
+
+                {/* ── SEO Content Section ── */}
+                <section className="py-24 px-6 border-t border-black/5 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02]">
+                    <div className="max-w-4xl mx-auto space-y-12">
+                        <div className="text-center space-y-4">
+                            <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-black dark:text-white">Why Choose ChatJeen?</h2>
+                            <p className="text-gray-500 dark:text-gray-400 text-lg max-w-2xl mx-auto">
+                                The ultimate destination for random chat, connecting voices and faces across the globe.
+                            </p>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
+                            <div className="space-y-4">
+                                <h3 className="text-xl font-bold flex items-center gap-2">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-vibrantBlue"></div>
+                                    Secure Random Chat Online
+                                </h3>
+                                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
+                                    ChatJeen offers the most stable platform for <button onClick={() => { window.history.pushState(null, '', '/random-chat'); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo(0,0); }} className="text-vibrantBlue hover:underline">random chat online</button>. Our unique matchmaking algorithm ensures you connect with people who share your interests, making every conversation more meaningful and less random.
+                                </p>
+                            </div>
+                            <div className="space-y-4">
+                                <h3 className="text-xl font-bold flex items-center gap-2">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-vibrantBlue"></div>
+                                    100% Anonymous Chat
+                                </h3>
+                                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
+                                    Privacy is our DNA. With our <button onClick={() => { window.history.pushState(null, '', '/anonymous-chat'); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo(0,0); }} className="text-vibrantBlue hover:underline">anonymous chat</button> features, you can talk to strangers without ever giving out your personal data. No signup, no email, no hassle—just pure human connection in its most private form.
+                                </p>
+                            </div>
+                            <div className="space-y-4">
+                                <h3 className="text-xl font-bold flex items-center gap-2">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-vibrantBlue"></div>
+                                    Crystal Clear Free Voice Chat
+                                </h3>
+                                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
+                                    Experience the future of audio connections with our <button onClick={() => { window.history.pushState(null, '', '/voice-chat'); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo(0,0); }} className="text-vibrantBlue hover:underline">free voice chat</button> mode. Using peer-to-peer technology, we provide high-definition audio that makes you feel like you're in the same room as your partner, perfect for language practice.
+                                </p>
+                            </div>
+                            <div className="space-y-4">
+                                <h3 className="text-xl font-bold flex items-center gap-2">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-vibrantBlue"></div>
+                                    High-Speed Text Chat Online
+                                </h3>
+                                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
+                                    Quick, reliable, and fun. Our <button onClick={() => { window.history.pushState(null, '', '/text-chat'); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo(0,0); }} className="text-vibrantBlue hover:underline">text chat online</button> is optimized for both desktop and mobile devices. Whether you're on a fiber connection or 4G, ChatJeen delivers a seamless chatting experience without any lag.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <Footer />
             </div>
         );
     }
-
-
-    return (
-        <div className="flex flex-col h-screen w-full overflow-x-hidden bg-black text-[#F2F2F7] font-sans antialiased selection:bg-[#0A84FF]/30 transition-colors duration-300">
-            {/* Header / Navigation Bar */}
-            <header className="h-14 sm:h-16 flex items-center justify-between px-4 sm:px-6 bg-[#111111]/80 backdrop-blur-xl border-b border-white/5 shadow-sm z-30 sticky top-0 transition-all duration-300">
-                <div className="flex items-center gap-3">
-                    <div className="flex items-center justify-center">
-                        <MessageSquare className="w-7 h-7 text-vibrantBlue" />
-                    </div>
-                    <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-white">ChatJeen</h1>
-                    <div className="flex items-center gap-2 bg-black/40 px-2.5 py-1 rounded-full border border-white/5">
-                        <span
-                            className={`w-2 h-2 rounded-full transition-colors duration-300 flex-shrink-0 ${status === 'MATCHED' ? 'bg-[#22C55E] animate-pulse' : 'bg-[#EF4444]'}`}
-                            title={`Status: ${status}`}
-                        />
-                        {status === 'MATCHED' && (
-                            <span className="text-vibrantBlue font-mono text-[13px] font-bold tracking-widest">{formatTime(chatTime)}</span>
-                        )}
-                    </div>
-                </div>
-                <div className="flex items-center gap-1 sm:gap-2">
-                    <button className="p-2 sm:p-2.5 text-[#8E8E93] hover:text-white hover:bg-white/10 rounded-full transition-colors active:scale-95" title="Settings">
-                        <Settings size={20} />
-                    </button>
-                </div>
-            </header>
-
-            {/* Milestone Toast Notification */}
-            {showMilestoneToast && (
-                <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-fadeSlideDown pointer-events-none">
-                    <div className="bg-white/10 backdrop-blur-2xl border border-white/20 text-white px-6 py-3.5 rounded-2xl shadow-[0_10px_40px_rgba(0,123,255,0.4)] flex items-center gap-3 relative overflow-hidden">
-                        {/* Shimmer effect */}
-                        <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-12" />
-                        <span className="text-xl">✨</span>
-                        <p className="font-semibold tracking-wide text-[15px]">
-                            <span className="text-[#00FFFF]">You've survived 300 seconds of the void.</span> Keep going. 🌑
-                        </p>
-                    </div>
-                </div>
-            )}
-
-            {/* Main Chat Area */}
-            <main className="flex-1 relative overflow-hidden flex flex-col items-center w-full bg-black">
-                {/* Messages Container */}
-                <div className="flex-1 overflow-y-auto w-full max-w-3xl px-4 sm:px-6 py-6 custom-scrollbar space-y-6">
-                    {messages.map((msg) => {
-                        if (msg.sender === 'system') {
-                            return (
-                                <div key={msg.id} className="flex flex-col items-center animate-fadeSlideUp">
-                                    <div className="bg-[#111] text-gray-400 text-[11px] font-semibold tracking-wider uppercase px-4 py-1.5 rounded-full mt-4 mb-2 border border-white/5">
-                                        {msg.text}
-                                    </div>
-                                </div>
-                            );
-                        }
-
-                        const isMe = msg.sender === 'me';
-                        const berryType = isMe ? myBerry : strangerBerry;
-                        const NameColor = isMe ? 'text-[#007BFF]' : 'text-[#A855F7]';
-                        const NameLabel = isMe ? username || 'You' : partnerUsername;
-
-                        return (
-                            <div key={msg.id} className={`flex flex-row w-full animate-fadeSlideUp gap-3 items-end group ${isMe ? 'justify-end' : 'justify-start'}`}>
-                                {/* Stranger Avatar */}
-                                {!isMe && (
-                                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#111] flex items-center justify-center border border-white/5 overflow-hidden">
-                                        <BerryLogo variant={berryType} className="w-5 h-5" glow={false} />
-                                    </div>
-                                )}
-
-                                {/* Message Content */}
-                                <div className={`flex flex-col max-w-[75%] ${isMe ? 'items-end' : 'items-start'}`}>
-                                    <span className={`text-[12px] font-bold mb-1 px-1 ${NameColor} ${isMe ? 'text-right' : 'text-left'}`}>{NameLabel}</span>
-                                    <div className={`relative px-4 py-3 flex flex-col ${isMe
-                                        ? 'bg-[#007BFF] text-white rounded-[18px] rounded-br-[4px]'
-                                        : 'bg-[#A855F7] text-white rounded-[18px] rounded-bl-[4px]'
-                                        }`}>
-                                        <p className="text-[15px] sm:text-[16px] leading-[1.5] whitespace-pre-wrap font-medium">{msg.text}</p>
-                                        {msg.timestamp && (
-                                            <span className={`text-[11px] font-medium opacity-50 mt-1 ${isMe ? 'text-right' : 'text-left'}`}>
-                                                {msg.timestamp}
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* My Avatar */}
-                                {isMe && (
-                                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#111] flex items-center justify-center border border-white/5 overflow-hidden shadow-[0_0_8px_rgba(0,123,255,0.4)]">
-                                        <BerryLogo variant={berryType} className="w-5 h-5" glow={true} />
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                    <div ref={messagesEndRef} className="h-2" />
-                </div>
-
-
-
-                {/* Searching Overlay */}
-                {status === 'SEARCHING' && (
-                    <div className="absolute inset-0 bg-black/50 backdrop-blur-xl flex flex-col items-center justify-center z-20">
-                        <div className="relative w-28 h-28 mb-8 flex items-center justify-center">
-                            <div className="absolute inset-0 rounded-full border border-vibrantBlue/30 bg-vibrantBlue/10 animate-pulseSearch"></div>
-                            <div className="absolute inset-2 bg-[#111]/80 backdrop-blur-md border border-white/10 rounded-full flex items-center justify-center shadow-2xl">
-                                <Users className="text-vibrantBlue" size={36} />
-                            </div>
-                        </div>
-                        <h2 className="text-2xl font-semibold mb-2 text-white">Searching for Someone...</h2>
-                        <p className="text-gray-400 text-[15px] mb-10 text-center px-6">Looking for someone to chat with...</p>
-                        <button
-                            onClick={() => {
-                                if (wsRef.current) wsRef.current.close();
-                            }}
-                            className="px-8 py-3.5 bg-[#111] hover:bg-[#1a1a1a] border border-white/10 text-white rounded-full transition-all duration-200 active:scale-95 text-[15px] font-medium shadow-lg"
-                        >
-                            Cancel Search
-                        </button>
-                    </div>
-                )}
-
-                {/* Idle State / Intro */}
-                {status === 'IDLE' && messages.length === 0 && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 bg-black">
-                        <div className="w-24 h-24 bg-gradient-to-b from-[#111] to-black rounded-[28px] border border-white/10 flex items-center justify-center mb-8 shadow-2xl shadow-vibrantBlue/10">
-                            <BerryLogo className="w-16 h-16" glow={true} />
-                        </div>
-                        <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight text-white">ChatJeen</h2>
-                        <p className="text-gray-400 text-[15px] sm:text-[17px] max-w-sm mb-12 leading-relaxed">
-                            A fast, minimal, and secure way to chat.
-                        </p>
-                        <button
-                            onClick={startSearching}
-                            className="w-full max-w-[280px] py-4 bg-vibrantBlue hover:bg-[#0056b3] text-white rounded-2xl font-semibold text-[17px] shadow-[0_8px_16px_rgba(0,123,255,0.25)] transition-all duration-300 active:scale-95 flex items-center justify-center gap-3"
-                        >
-                            <Users size={22} />
-                            Start Chatting
-                        </button>
-                    </div>
-                )}
-            </main>
-
-            {/* Input Area + Disconnect */}
-            <footer className={`bg-transparent p-3 sm:p-5 w-full max-w-3xl mx-auto flex items-center transition-all duration-300 z-30 ${status === 'MATCHED' ? 'opacity-100 translate-y-0' : 'opacity-50 pointer-events-none translate-y-4'}`}>
-
-                {/* Disconnect Button (Double Tap) */}
-                {status === 'MATCHED' && (
-                    <div className="relative mr-[5px] flex-shrink-0">
-                        <button
-                            onClick={() => {
-                                if (disconnectClicks === 1) {
-                                    setDisconnectClicks(0);
-                                    if (wsRef.current?.readyState === WebSocket.OPEN) {
-                                        playSound('STRANGER_DISCONNECTED');
-                                        wsRef.current.send(JSON.stringify({ type: 'DISCONNECT_USER' }));
-                                    }
-                                } else {
-                                    setDisconnectClicks(1);
-                                    setTimeout(() => setDisconnectClicks(0), 3000); // reset after 3s
-                                }
-                            }}
-                            className={`w-[45px] h-[45px] sm:w-[50px] sm:h-[50px] rounded-full flex items-center justify-center transition-all duration-300 border ${disconnectClicks === 1
-                                ? 'bg-red-500/20 border-red-500 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.5)]'
-                                : 'bg-[#111] border-vibrantBlue text-white/90 shadow-[0_0_10px_rgba(0,123,255,0.4)] animate-pulse hover:bg-black hover:shadow-[0_0_15px_rgba(0,123,255,0.7)]'
-                                }`}
-                        >
-                            <Power size={18} />
-                        </button>
-                        {disconnectClicks === 1 && (
-                            <div className="absolute -top-10 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-red-400 whitespace-nowrap animate-pulse bg-black/80 px-2 py-1 rounded-md border border-red-500/30">
-                                Tap again exit
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                <form onSubmit={handleSend} className="w-full relative flex-1">
-                    <div className="w-full bg-[#111] border border-vibrantBlue/50 rounded-[25px] flex items-center shadow-[0_0_8px_rgba(0,123,255,0.2)] focus-within:border-vibrantBlue focus-within:shadow-[0_0_15px_rgba(0,123,255,0.4)] transition-all duration-300">
-                        <button
-                            type="button"
-                            onClick={skipStranger}
-                            disabled={status !== 'MATCHED'}
-                            className={`flex-shrink-0 h-[50px] w-[50px] rounded-full flex items-center justify-center transition-colors duration-300 ${inputMessage.trim() ? 'text-vibrantBlue' : 'text-vibrantBlue/60 hover:text-vibrantBlue'}`}
-                            title="Skip (Esc)"
-                        >
-                            <LogOut size={22} className="rotate-180" />
-                        </button>
-
-                        <input
-                            type="text"
-                            value={inputMessage}
-                            onChange={(e) => setInputMessage(e.target.value)}
-                            disabled={status !== 'MATCHED'}
-                            placeholder="iMessage"
-                            className="flex-1 bg-transparent text-white placeholder-vibrantBlue/50 px-1 py-0 h-[50px] focus:outline-none leading-[50px] text-[16px]"
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    handleSend(e);
-                                }
-                            }}
-                        />
-
-                        <button
-                            type="submit"
-                            disabled={!inputMessage.trim() || status !== 'MATCHED'}
-                            className={`flex-shrink-0 h-[50px] w-[50px] rounded-full flex items-center justify-center transition-colors duration-300 ${inputMessage.trim() ? 'text-vibrantBlue' : 'text-gray-500'}`}
-                        >
-                            <Send size={22} className={inputMessage.trim() ? "translate-x-0.5 -translate-y-0.5 transition-transform" : "transition-transform"} />
-                        </button>
-                    </div>
-                </form>
-            </footer>
-        </div>
-    );
 }
+

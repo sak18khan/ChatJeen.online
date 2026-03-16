@@ -7,3 +7,4 @@ google-cloud-pubsub
 python-dotenv
 itsdangerous
 deep-translator
+fakeredis
